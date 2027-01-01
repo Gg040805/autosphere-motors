@@ -1,0 +1,740 @@
+{
+  "info": {
+    "name": "AutoSphere Motors API",
+    "description": "Positive and negative test cases for the AutoSphere Motors REST API. Run against the locally running Spring Boot API (npm run start:backend, http://localhost:8080). Requests are grouped by resource; each includes an automated pm.test assertion so the whole collection can be run with the Collection Runner for a one-click pass/fail report (retesting).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "ownerEmail",
+      "value": ""
+    },
+    {
+      "key": "ownerPassword",
+      "value": "Password123!"
+    },
+    {
+      "key": "ownerToken",
+      "value": ""
+    },
+    {
+      "key": "ownerId",
+      "value": ""
+    },
+    {
+      "key": "intruderEmail",
+      "value": ""
+    },
+    {
+      "key": "intruderToken",
+      "value": ""
+    },
+    {
+      "key": "intruderId",
+      "value": ""
+    },
+    {
+      "key": "carId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth - Register",
+      "item": [
+        {
+          "name": "POST /auth/register - valid registration (positive)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('ownerEmail', 'owner_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('Response includes the new user with an id', () => pm.expect(body.user).to.have.property('id'));",
+                  "pm.test('passwordHash is never returned to the client', () => pm.expect(body.user).to.not.have.property('passwordHash'));",
+                  "pm.collectionVariables.set('ownerId', body.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Owner\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/register - missing password (negative -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('Error message explains what is missing', () => pm.expect(pm.response.json().message).to.include('required'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"No Password User\",\n  \"email\": \"no-password-{{$timestamp}}@example.com\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/register - duplicate email (negative -> 409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('Error message names the conflict', () => pm.expect(pm.response.json().message.toLowerCase()).to.include('already exists'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Duplicate Attempt\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth - Login",
+      "item": [
+        {
+          "name": "POST /auth/login - valid credentials (positive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('Response includes a session token', () => pm.expect(body.token).to.be.a('string').and.not.empty);",
+                  "pm.collectionVariables.set('ownerToken', body.token);",
+                  "pm.collectionVariables.set('ownerId', body.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/login - wrong password (negative -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test(\"Message does not reveal which field was wrong\", () => pm.expect(pm.response.json().message).to.eql('Invalid email or password.'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"totally-wrong-password\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Register: intruder (setup for ownership negative tests)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.collectionVariables.set('intruderEmail', 'intruder_' + Date.now() + '@example.com');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Intruder\",\n  \"email\": \"{{intruderEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Login: intruder (setup for ownership negative tests)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.collectionVariables.set('intruderToken', body.token);",
+                  "pm.collectionVariables.set('intruderId', body.user.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{intruderEmail}}\",\n  \"password\": \"{{ownerPassword}}\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Auth - OAuth (negative / error paths only - the happy path needs a real browser redirect)",
+      "item": [
+        {
+          "name": "POST /auth/oauth/google - missing idToken (negative -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/oauth/google",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/oauth/github - missing code (negative -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/oauth/github",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "POST /auth/oauth/facebook - missing code (negative -> 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/auth/oauth/facebook",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Cars - CRUD",
+      "item": [
+        {
+          "name": "GET /cars?make=Honda - filtered search (positive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));",
+                  "const cars = pm.response.json();",
+                  "pm.test('Every result matches the make filter', () => cars.forEach(c => pm.expect(c.make).to.eql('Honda')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cars?make=Honda"
+          }
+        },
+        {
+          "name": "POST /cars - create listing while logged in (positive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "pm.test('sellerId is forced to the authenticated user', () => pm.expect(body.sellerId).to.eql(pm.collectionVariables.get('ownerId')));",
+                  "pm.collectionVariables.set('carId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cars",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"make\": \"Honda\",\n  \"model\": \"Civic\",\n  \"year\": 2021,\n  \"price\": 95000\n}"
+            }
+          }
+        },
+        {
+          "name": "POST /cars - no auth token (negative -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/cars",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"make\": \"Fake\",\n  \"model\": \"Car\",\n  \"year\": 2022,\n  \"price\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "GET /cars/:id - fetch the created listing (positive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Returned car matches the id requested', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('carId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cars/{{carId}}"
+          }
+        },
+        {
+          "name": "PATCH /cars/:id - owner updates price (positive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Price was updated', () => pm.expect(pm.response.json().price).to.eql(89000));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cars/{{carId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 89000\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /cars/:id - a different logged-in user (negative -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{intruderToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cars/{{carId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"price\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "DELETE /cars/:id - a different logged-in user (negative -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{intruderToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cars/{{carId}}"
+          }
+        },
+        {
+          "name": "DELETE /cars/:id - owner deletes their own listing (positive, retest cleanup)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cars/{{carId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Users - Profile (read-only field enforcement)",
+      "item": [
+        {
+          "name": "PATCH /users/:id - update phone and location (positive)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('phone and location were updated', () => {",
+                  "  pm.expect(body.phone).to.eql('012-3456789');",
+                  "  pm.expect(body.location).to.eql('Penang');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"012-3456789\",\n  \"location\": \"Penang\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /users/:id - attempt to change name/email (negative, ignored not error)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK (request succeeds, but...)', () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test('name was NOT changed to the attempted value', () => pm.expect(body.name).to.not.eql('Hijacked Name'));",
+                  "pm.test('email was NOT changed to the attempted value', () => pm.expect(body.email).to.not.eql('hijacked@example.com'));",
+                  "pm.test('phone still updates alongside the ignored fields', () => pm.expect(body.phone).to.eql('011-1112222'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hijacked Name\",\n  \"email\": \"hijacked@example.com\",\n  \"phone\": \"011-1112222\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /users/:id - no auth token (negative -> 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"000\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PATCH /users/:id - a different logged-in user (negative -> 403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{intruderToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"999\"\n}"
+            }
+          }
+        },
+        {
+          "name": "PUT /users/:id - rejected outright (negative -> 405)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 405 Method Not Allowed', () => pm.response.to.have.status(405));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{ownerToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/users/{{ownerId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"012-0000000\",\n  \"location\": \"Butterworth\"\n}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

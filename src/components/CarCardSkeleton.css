@@ -1,0 +1,25 @@
+.car-card-skeleton {
+  cursor: default;
+  pointer-events: none;
+}
+
+.car-card-skeleton:hover {
+  transform: none;
+  border-color: var(--color-line);
+}
+
+.skeleton-line {
+  height: 12px;
+  margin-bottom: 8px;
+  border-radius: 2px;
+}
+
+.skeleton-line--title {
+  width: 60%;
+  height: 18px;
+  margin-bottom: 10px;
+}
+
+.skeleton-line--meta {
+  width: 85%;
+}

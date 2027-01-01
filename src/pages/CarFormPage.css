@@ -1,0 +1,38 @@
+.form-page {
+  padding-bottom: 64px;
+}
+
+.car-form {
+  max-width: 640px;
+  padding: 28px;
+}
+
+.car-form textarea {
+  resize: vertical;
+  font-family: var(--font-body);
+}
+
+.image-preview {
+  margin-top: 12px;
+  width: 100%;
+  max-width: 320px;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+/* Responsive breakpoints */
+@media (max-width: 720px) {
+  .car-form {
+    max-width: 100%;
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 420px) {
+  .car-form {
+    padding: 16px 12px;
+    border-radius: 0;
+  }
+}

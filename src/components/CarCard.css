@@ -1,0 +1,93 @@
+.car-card {
+  display: block;
+  text-decoration: none;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+
+.car-card:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.car-card__image {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: #eee;
+}
+
+.car-card__image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.car-card__image-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  text-align: center;
+  background: linear-gradient(135deg, var(--color-ink-soft, #4d5666), var(--color-ink, #1b2430));
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.car-card__price {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  background: var(--color-ink);
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 2px;
+  letter-spacing: 0.01em;
+}
+
+.car-card__body {
+  padding: 14px 16px 18px;
+}
+
+.car-card__body h3 {
+  font-size: 20px;
+  margin-bottom: 4px;
+}
+
+.car-card__meta {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+.car-card__location {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-ink-soft);
+}
+
+/* Responsive breakpoints */
+@media (max-width: 480px) {
+  .car-card__body {
+    padding: 12px 14px 14px;
+  }
+
+  .car-card__body h3 {
+    font-size: 17px;
+  }
+
+  .car-card__price {
+    font-size: 15px;
+    padding: 3px 8px;
+  }
+}

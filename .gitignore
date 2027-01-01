@@ -1,0 +1,12 @@
+node_modules/
+.env
+build/
+.DS_Store
+npm-debug.log*
+
+# Spring Boot backend
+backend/autosphere-api/target/
+backend/autosphere-api/.env
+backend/autosphere-api/src/main/resources/application-local.properties
+backend/autosphere-api/.mvn/wrapper/maven-wrapper.jar
+*.class

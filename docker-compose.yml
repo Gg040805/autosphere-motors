@@ -1,0 +1,60 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-localdev}
+      MYSQL_DATABASE: autospheremotors
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      retries: 30
+
+  api:
+    build: ./backend/autosphere-api
+    environment:
+      DB_URL: jdbc:mysql://db:3306/autospheremotors?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_PASSWORD: ${DB_PASSWORD:-localdev}
+      APP_TOKEN_SECRET: ${APP_TOKEN_SECRET:-}
+      GOOGLE_CLIENT_ID: ${REACT_APP_GOOGLE_CLIENT_ID:-}
+      GITHUB_CLIENT_ID: ${REACT_APP_GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      FACEBOOK_CLIENT_ID: ${REACT_APP_FACEBOOK_CLIENT_ID:-}
+      FACEBOOK_CLIENT_SECRET: ${FACEBOOK_CLIENT_SECRET:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/8080"]
+      interval: 5s
+      retries: 30
+
+  # Loads the sample data once the API has created the tables. Safe to re-run.
+  seed:
+    image: mysql:8.4
+    volumes:
+      - ./backend/autosphere-api/src/main/resources/db_migration/seed_data.sql:/seed.sql:ro
+    environment:
+      MYSQL_PWD: ${DB_PASSWORD:-localdev}
+    entrypoint: ["sh", "-c", "mysql -h db -u root --default-character-set=utf8mb4 autospheremotors < /seed.sql"]
+    depends_on:
+      api:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      args:
+        REACT_APP_GOOGLE_CLIENT_ID: ${REACT_APP_GOOGLE_CLIENT_ID:-}
+        REACT_APP_GITHUB_CLIENT_ID: ${REACT_APP_GITHUB_CLIENT_ID:-}
+        REACT_APP_FACEBOOK_CLIENT_ID: ${REACT_APP_FACEBOOK_CLIENT_ID:-}
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+volumes:
+  db-data:

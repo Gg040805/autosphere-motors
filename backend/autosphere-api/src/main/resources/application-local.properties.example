@@ -1,0 +1,11 @@
+# Copy to application-local.properties (gitignored) and fill in your own values.
+# Anything set here overrides environment variables and .env.
+spring.datasource.username=root
+spring.datasource.password=
+
+app.token-secret=
+app.oauth.google.client-id=
+app.oauth.github.client-id=
+app.oauth.github.client-secret=
+app.oauth.facebook.client-id=
+app.oauth.facebook.client-secret=

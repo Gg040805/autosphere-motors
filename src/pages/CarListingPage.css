@@ -1,0 +1,53 @@
+.listing-page {
+  padding-bottom: 64px;
+}
+
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 28px;
+  align-items: end;
+}
+
+.filter-bar .field {
+  margin-bottom: 0;
+}
+
+.filter-bar__actions {
+  grid-column: span 5;
+  display: flex;
+  gap: 12px;
+}
+
+.filter-bar__error {
+  grid-column: span 5;
+  margin-top: -8px;
+}
+
+.listing-count {
+  font-size: 13px;
+  color: var(--color-ink-soft);
+  margin-bottom: 16px;
+}
+
+@media (max-width: 900px) {
+  .filter-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .filter-bar__actions {
+    grid-column: span 2;
+  }
+  .filter-bar__error {
+    grid-column: span 2;
+  }
+}
+
+.pagination {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+  margin: 2rem 0;
+}
